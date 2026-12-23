@@ -212,8 +212,6 @@ To ensure scrolling is fast in Emacs, disable  non-essential things while the wi
   (use-package fast-scroll
     :defer 2
     :config
-    (add-hook 'fast-scroll-start-hook (lambda () (flycheck-mode -1)))
-    (add-hook 'fast-scroll-end-hook (lambda () (flycheck-mode 1)))
     (fast-scroll-config)
     (fast-scroll-mode 1))
 #+end_src
@@ -1130,8 +1128,8 @@ Use =markdown-preview-mode= to view in browser.
 #+begin_src emacs-lisp
   (use-package markdown-mode
     :defer t
-    :hook ((markdown-mode-hook .  flyspell-mode)
-           (markdown-mode-hook .  visual-line-mode)))
+    :hook ((markdown-mode .  flyspell-mode)
+           (markdown-mode .  visual-line-mode)))
 
   (use-package  markdown-preview-mode
     :defer t)
@@ -1234,7 +1232,6 @@ Notes on completion: use =C-c C-l= to insert a path link and get completion.
           org-cycle-separator-lines 2
           org-capture-bookmark nil
           org-list-indent-offset 1
-          org-image-actual-width nil    ;; fix to allow picture resizing
           org-return-follows-link t
           org-use-speed-commands t
           org-use-property-inheritance t  ;; preperties to affect nested sections
@@ -2219,9 +2216,8 @@ For unknown reasons I must change =("dvipng -D %D -T tight -o %O %f")= to =("dvi
 #+begin_src emacs-lisp
   (defun jmn-set-files-read-only ()
        "Set buffers to read only if have one of the extensions hard coded in the function"
-       (dolist (extension'("dat" "out"))
-         (if (string-match extension (car (last (split-string (buffer-name) "\\."))))
-  	   (read-only-mode 1))))
+       (if (member (file-name-extension buffer-file-name) '("dat" "out"))
+           (read-only-mode 1)))
 
   (add-hook 'find-file-hook 'jmn-set-files-read-only)
 #+end_src
@@ -2229,10 +2225,9 @@ For unknown reasons I must change =("dvipng -D %D -T tight -o %O %f")= to =("dvi
 ** Set certain file extensions to display line numbers
 #+begin_src emacs-lisp
   (defun jmn-set-files-display-line-numbers ()
-       "Set buffers to read only if have one of the extensions hard coded in the function"
-       (dolist (extension'("txt"))
-         (if (string-match extension (car (last (split-string (buffer-name) "\\."))))
-  	   (display-line-numbers-mode 1))))
+       "Display line numbers if buffer has one of the extensions hard coded in the function"
+       (if (member (file-name-extension buffer-file-name) '("txt"))
+           (display-line-numbers-mode 1)))
 
   (add-hook 'find-file-hook 'jmn-set-files-display-line-numbers)
 #+end_src
