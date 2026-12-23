@@ -19,7 +19,7 @@ Hopefully only need to change these to get setup on a new machine.
     "Systems which should download packages. Others get the 'pure' configuration.")
 
   (defconst jmn-connected-extras t
-    "Flag of weather to use the purely astetic packages or not on connected system")
+    "Flag of whether to use the purely aesthetic packages or not on connected system")
 
   (defconst jmn-pureplus-systems '("testbed")
     "Offline systems which use the pure setup plus the packages in `jmn-plus-packages'")
@@ -55,7 +55,7 @@ Hopefully only need to change these to get setup on a new machine.
       (org-babel-tangle))))
 
 (add-hook 'org-mode-hook
-          (lambda () (add-hook 'after-save-hook #'efs/org-babel-tangle-config)))
+          (lambda () (add-hook 'after-save-hook #'efs/org-babel-tangle-config nil t)))
 #+end_src
 ** Package management 
 Archives: elpa is default, melpa is community.
@@ -148,7 +148,7 @@ If a plus package fails to load, check it is in =~/.emacs.d/elpa=.
   (setq visible-bell t)                         ; Set up the visible bell
   (save-place-mode 1)				; Open file where last visited
   (setq Buffer-menu-name-width 35)		; give name more room
-  (setq-default indicate-empty-lines t)		; indicate long lines
+  (setq-default indicate-empty-lines t)		; mark lines past end of buffer in fringe
   (defalias 'yes-or-no-p 'y-or-n-p)               ; Make  =yes or no= prompts shorter
   (column-number-mode 1)                          ; show column number in modeline
   (winner-mode 1)                                 ; redo and undo window changes
@@ -572,40 +572,6 @@ Clear up to allow the tab-bar keybindings.
     "remove 'M-[d]' keybinding from a mode-map"
     (dolist (num '("1" "2" "3" "4" "5" "6" "7" "8" "9"))
       (define-key modemap (kbd (concat "M-" num)) nil)))
-#+end_src
-
-*** Remove use-package s-expressions
-#+begin_src emacs-lisp
-   (defun remove-function-sexps (functionName)
-     "Remove all sexps with the input car in the current buffer."
-       (save-excursion
-         (goto-char (point-min))
-         ;; break up the string so it is not replaced here
-         (while (re-search-forward (concat "(" functionName) nil t)
-           (backward-sexp)
-           (backward-char)
-           (kill-sexp))))
-
-  (defun remove-if-var-sexps (varName)
-    "Remove all sexps which start with 'if input' in the current buffer."
-       (save-excursion
-         (goto-char (point-min))
-         ;; break up the string so it is not replaced here
-         (while (re-search-forward (concat "(if " varName) nil t)
-           (backward-sexp)
-           (backward-sexp)
-           (backward-char)
-           (kill-sexp))))
-
-   (defun jmn-purify-my-config-and-save ()
-     "Create a 'pure' configuration file '~/.emacs.d/pure_init.el' by removing impure configuration sexps."
-     (interactive)
-     (find-file "~/.emacs.d/init.el")
-     (remove-function-sexps "use-package")
-     (remove-if-var-sexps "jmn-connected-extras")
-     (set-visited-file-name "~/.emacs.d/pure_init.el")
-     (save-buffer)
-     (kill-current-buffer))
 #+end_src
 
 ** Emacs in the terminal
@@ -1197,7 +1163,13 @@ The following keeps the compilation buffer if there are warnings or errors, and 
       (setq gdb-many-windows t
             gdb-show-main t))
 
-    (advice-add 'gdb :after (lambda (&rest r) (tool-bar-mode 1)))
+    ;; show the tool bar for gdb's buttons, and hide it again when the gud buffer is killed
+    (defun jmn-gdb-tool-bar (&rest _)
+      (tool-bar-mode 1)
+      (with-current-buffer gud-comint-buffer
+        (add-hook 'kill-buffer-hook (lambda () (tool-bar-mode -1)) nil t)))
+
+    (advice-add 'gdb :after #'jmn-gdb-tool-bar)
 
     ;; mode
     (defun my-c++-mode-hook-fn ()
@@ -1244,9 +1216,8 @@ Installs the following:
   (use-package haskell-mode
     :hook (haskell-mode . interactive-haskell-mode)  ;; For GHCi integration
     )
-
-  (use-package flymake-hlint)
 #+end_src
+hlint diagnostics come from hls through eglot, so no separate hlint package is needed.
 
 * Org-Mode
 Notes on completion: use =C-c C-l= to insert a path link and get completion.
@@ -1738,9 +1709,9 @@ Archive: melpa
   :hook (term-mode . eterm-256color-mode))
 #+end_src
 
-*** Version 26.1
+*** Emacs 28 and older
 #+begin_src emacs-lisp
-(if (version<= emacs-version "29" )
+(if (version< emacs-version "29")
   (setq explicit-shell-file-name "/bin/bash"))
 #+end_src
 ** vterm
@@ -2237,36 +2208,13 @@ source: https://github.com/syl20bnr/spacemacs/issues/7262
 #+end_src
 
 ** Org LaTeX Preview
-For unknown reasons I must change =("dvipng -D %D -T tight -o %O %f")= to =("dvipng -D %D -T tight -o %O %F")= to preview LaTeX in org-mode. All of the code below is used only to make this one small change.
+For unknown reasons I must change dvipng's =:image-converter= from =("dvipng -D %D -T tight -o %O %f")= to =("dvipng -D %D -T tight -o %O %F")= to preview LaTeX in org-mode. Only that entry is changed; the rest of =org-preview-latex-process-alist= keeps org's defaults.
 
 #+begin_src emacs-lisp
-  (setq org-preview-latex-process-alist
-        '((dvipng :programs
-                  ("latex" "dvipng")
-                  :description "dvi > png" :message "you need to install the programs: latex and dvipng." :image-input-type "dvi" :image-output-type "png" :image-size-adjust
-                  (1.0 . 1.0)
-                  :latex-compiler
-                  ("latex -interaction nonstopmode -output-directory %o %f")
-                  :image-converter
-                  ("dvipng -D %D -T tight -o %O %F")
-                  :transparent-image-converter
-                  ("dvipng -D %D -T tight -bg Transparent -o %O %f"))
-          (dvisvgm :programs
-                   ("latex" "dvisvgm")
-                   :description "dvi > svg" :message "you need to install the programs: latex and dvisvgm." :image-input-type "dvi" :image-output-type "svg" :image-size-adjust
-                   (1.7 . 1.5)
-                   :latex-compiler
-                   ("latex -interaction nonstopmode -output-directory %o %f")
-                   :image-converter
-                   ("dvisvgm %f --no-fonts --exact-bbox --scale=%S --output=%O"))
-          (imagemagick :programs
-                       ("latex" "convert")
-                       :description "pdf > png" :message "you need to install the programs: latex and imagemagick." :image-input-type "pdf" :image-output-type "png" :image-size-adjust
-                       (1.0 . 1.0)
-                       :latex-compiler
-                       ("pdflatex -interaction nonstopmode -output-directory %o %f")
-                       :image-converter
-                       ("convert -density %D -trim -antialias %f -quality 100 %O"))))
+  (with-eval-after-load 'org
+    (setf (alist-get 'dvipng org-preview-latex-process-alist)
+          (plist-put (copy-sequence (alist-get 'dvipng org-preview-latex-process-alist))
+                     :image-converter '("dvipng -D %D -T tight -o %O %F"))))
 #+end_src
 
 ** Setting Org-figures width
