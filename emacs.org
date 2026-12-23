@@ -23,13 +23,12 @@ Hopefully only need to change these to get setup on a new machine.
   (defconst jmn-pureplus-systems '("testbed")
     "Offline systems which use the pure setup plus the packages in `jmn-plus-packages'")
 
-  (defconst jmn-plus-packages '(which-key undo-tree ws-butler prescient ivy ivy-rich
-                                ivy-prescient counsel htmlize evil-nerd-commenter)
+  (defconst jmn-plus-packages '(seq which-key undo-tree ws-butler prescient ivy ivy-rich
+                                ivy-prescient counsel htmlize evil-nerd-commenter
+                                magit markdown-mode use-package gptel eglot)
     "Packages installed on pure-plus systems (see `jmn-install-plus-packages').
-  Their `use-package' blocks are expanded normally because the libraries are on disk.")
-
-  (defconst jmn-plus-packages-27 '(seq magit markdown-mode use-package gptel eglot)
-    "Additional pure-plus packages installed only on Emacs 27 and above.")
+  Their `use-package' blocks are expanded normally because the libraries are on disk.
+  seq comes first since magit needs a newer one than is built in.")
 
   (defconst jmn-dark-mode t
     "Do we want Emacs in a dark mode? Note: no dark-mode for windows as of now")
@@ -127,11 +126,8 @@ If a plus package fails to load, check it is in =~/.emacs.d/elpa=.
   (defun jmn-install-plus-packages()
     (interactive)
     (jmn-connect-to-repositories)
-    ;;install for all versions
+    (setq package-install-upgrade-built-in t) ;; seq, use-package, eglot are built in
     (dolist (pluslist jmn-plus-packages)
-      (package-install pluslist 1))
-    (setq package-install-upgrade-built-in t)
-    (dolist (pluslist jmn-plus-packages-27)
       (package-install pluslist 1))
     (unload-feature 'seq t)
     (require 'seq))
