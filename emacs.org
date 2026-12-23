@@ -32,6 +32,9 @@ Hopefully only need to change these to get setup on a new machine.
                                     ("dsk" . 110)
                                     ("lat" . 115))
     "Set text-hight for each machine-- default will be 100")
+
+  (defconst jmn-babel-trusted-directories '("~/dotfiles/" "~/Dropbox/")
+    "Org files here (and in `jmn-gtd-directory') run code blocks without confirmation")
 #+end_src
 
 * Packages and Management
@@ -657,7 +660,9 @@ Auto-creates closing parenthesis and bar and, smartly, writes it over if it is t
 Archive: melpa
 #+begin_src emacs-lisp
   (use-package smartparens
-    :hook (prog-mode . smartparens-mode))
+    :hook (prog-mode . smartparens-mode)
+    :config
+    (require 'smartparens-config)) ;; language-specific pairs (e.g. no ' pairing in elisp)
 #+end_src
 
 ** Magit
@@ -776,9 +781,13 @@ Function/keybinding learning area:
          (texlab . "cargo install --git https://github.com/latex-lsp/texlab --locked --tag v5.22.0") ;; ensure texlab is added to bash PATH
          )
         :hook ((sh-mode . eglot-ensure)
+               (bash-ts-mode . eglot-ensure)
                (python-mode . eglot-ensure)
+               (python-ts-mode . eglot-ensure)
                (c-mode . eglot-ensure)
+               (c-ts-mode . eglot-ensure)
                (c++-mode . eglot-ensure)
+               (c++-ts-mode . eglot-ensure)
                (haskell-mode . eglot-ensure)
                (LaTeX-mode . eglot-ensure))
         :config
@@ -858,13 +867,25 @@ Archive: melpa
 #+end_src
 
 ** Tree Sitter Highlighting
-Archive: melpa
+Built-in tree-sitter modes (Emacs 31+; ignored on older versions).
+- A ts-mode is only enabled when its grammar is installed; otherwise the regular mode is used.
+  - Fedora: =sudo dnf install libtree-sitter-python= (also =-bash=, =-c=, =-cpp=)
+  - Elsewhere: =M-x treesit-install-language-grammar= (needs =git= and a C compiler)
+- The ts-modes run their own hooks and keymaps (e.g. =python-ts-mode-hook=), so language hooks below list both.
+- Font-lock level 4 also highlights variables, function calls, and properties.
 #+begin_src emacs-lisp
-  (use-package tree-sitter-langs
-    :hook ((sh-mode . tree-sitter-hl-mode)
-           (python-mode . tree-sitter-hl-mode)
-           (c-mode . tree-sitter-hl-mode)
-           (c++-mode . tree-sitter-hl-mode)))
+  (when (fboundp 'treesit-language-available-p)
+    (customize-set-variable
+     'treesit-enabled-modes
+     (mapcar #'car
+             (seq-filter (lambda (mode-langs)
+                           (seq-every-p #'treesit-language-available-p (cdr mode-langs)))
+                         '((bash-ts-mode bash)
+                           (python-ts-mode python)
+                           (c-ts-mode c)
+                           (c++-ts-mode cpp)
+                           (c-or-c++-ts-mode c cpp))))))
+  (setq treesit-font-lock-level 4)
 #+end_src
 
 ** Ripgrep
@@ -993,6 +1014,7 @@ Use =C-c '= to view elisp babel blocks in their own file to get completion in co
     (setq sh-basic-offset 2
           sh-indentation 2)) ;; defaults is 4
   (add-hook 'sh-mode-hook #'my-sh-mode-hook-fn)
+  (add-hook 'bash-ts-mode-hook #'my-sh-mode-hook-fn)
 
   (use-package sh-script
     :defer t
@@ -1044,6 +1066,8 @@ For eglot, have pyright installed =pip install pyright=
     (setq python-shell-completion-native-enable 1)
     ;; keybindings
     (define-key python-mode-map (kbd "C-RET") 'python-shell-send-statement)
+    (when (boundp 'python-ts-mode-map)
+      (define-key python-ts-mode-map (kbd "C-RET") 'python-shell-send-statement))
     ;; use ipython for interpreter if it exists
     (if (executable-find "ipython")
         (progn (setq python-shell-interpreter "ipython")
@@ -1057,6 +1081,7 @@ For eglot, have pyright installed =pip install pyright=
       (setq-local devdocs-current-docs '("python~3.12"))))
 
   (add-hook 'python-mode-hook #'my-python-mode-hook-fn)
+  (add-hook 'python-ts-mode-hook #'my-python-mode-hook-fn)
 #+end_src
 
 ** C/C++
@@ -1111,6 +1136,8 @@ The following keeps the compilation buffer if there are warnings or errors, and 
 
     (add-hook #'c-mode-hook #'my-c-mode-hook-fn)
     (add-hook #'c++-mode-hook #'my-c++-mode-hook-fn)
+    (add-hook #'c-ts-mode-hook #'my-c-mode-hook-fn)
+    (add-hook #'c++-ts-mode-hook #'my-c++-mode-hook-fn)
 #+end_src
 
 ** Octave
@@ -1269,7 +1296,14 @@ Use # -*- org-src-preserve-indentation: t; -*- when doing tangle/detangle with p
                                            (latex  . t)
                                            (C      . t)))))
 
-  (setq org-confirm-babel-evaluate nil)
+  (require 'seq) ;; seq-some is not preloaded before Emacs 29
+  (defun jmn-org-confirm-babel-evaluate (_lang _body)
+    "Ask before evaluating code blocks in files outside `jmn-babel-trusted-directories'."
+    (not (and buffer-file-name
+              (seq-some (lambda (dir) (file-in-directory-p buffer-file-name dir))
+                        (remq nil (cons jmn-gtd-directory jmn-babel-trusted-directories))))))
+
+  (setq org-confirm-babel-evaluate #'jmn-org-confirm-babel-evaluate)
 
   (with-eval-after-load 'org
 
@@ -1787,15 +1821,13 @@ To modify a theme it is helpful to use:
     'jmn-gruvbox-dark-hardest
     ;; Basics
     `(default ((t (:background "gray11" :extend t))))
-    `(link ((t (:foreground "#83a598" :extend t))))  ;;'tree-sitter-hl-face inherits it
+    `(link ((t (:foreground "#83a598" :extend t))))
 
     `(line-number ((t :background "gray11" :extend t )))
     `(fringe ((t :background "gray11" :extend t )))
 
     ;; treesitter
-    `(tree-sitter-hl-face:variable ((t :foreground "#FFA500" :extend t)))
-    `(tree-sitter-hl-face:variable.parameter ((t :foreground ,(face-attribute 'default :foreground))))
-    `(tree-sitter-hl-face:label ((t :foreground "#d65d0e" :extend t)))
+    `(font-lock-variable-use-face ((t :foreground "#FFA500" :extend t)))
 
     ;; org
     `(org-agenda-done ((t (:foreground ,done-color))))
