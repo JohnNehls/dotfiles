@@ -995,19 +995,23 @@ To install documentation, use =M-x evdocs-install=
 ** Pure Dev Tools
 *** smerge
 #+begin_src emacs-lisp
+  (defun jmn-smerge-keep-all-below (keep)
+    "Resolve the conflict at point and every conflict below it with KEEP."
+    (ignore-errors (funcall keep)) ;; conflict at point, if any
+    (while (re-search-forward smerge-begin-re nil t)
+      (funcall keep)))
+
   (defun jmn-smerge-accept-all-lower()
-    "Accept all lower changes below the cursor point"
+    "Accept all lower changes at and below the cursor point"
     (interactive)
-    (while (not (smerge-next))
-      (smerge-keep-lower)))
+    (jmn-smerge-keep-all-below #'smerge-keep-lower))
 
   (defun jmn-smerge-accept-all-upper()
-    "Accept all upper changes below the cursor point"
+    "Accept all upper changes at and below the cursor point"
     (interactive)
-    (while (not (smerge-next))
-      (smerge-keep-upper)))
+    (jmn-smerge-keep-all-below #'smerge-keep-upper))
 
-  (with-eval-after-load 'smerge
+  (with-eval-after-load 'smerge-mode
     (define-key smerge-mode-map (kbd "C-c ^ L") 'jmn-smerge-accept-all-lower)
     (define-key smerge-mode-map (kbd "C-c ^ U") 'jmn-smerge-accept-all-upper))
 #+end_src
@@ -1541,9 +1545,9 @@ Following the tutorial [[https://emacs.cafe/emacs/orgmode/gtd/2017/06/30/orgmode
 
             (todo "TODO"
                   ((org-agenda-overriding-header "One-off Tasks")
-                   (org-agenda-files (list (concat jmn-gtd-directory  "next.org"))))
-                  (org-agenda-skip-function '(org-agenda-skip-entry-if
-                                              'deadline 'scheduled)))
+                   (org-agenda-files (list (concat jmn-gtd-directory  "next.org")))
+                   (org-agenda-skip-function '(org-agenda-skip-entry-if
+                                               'deadline 'scheduled))))
 
             (todo "HOLD"
                       ((org-agenda-overriding-header "HOLD")
