@@ -194,9 +194,6 @@ Set transparency
 *** Scrolling
 #+begin_src emacs-lisp
   ;;;; Scrolling ;;;;
-  ;; Fully redraw the display before it processes queued input events.
-  (setq redisplay-dont-pause            t)
-
   ;; Number of lines of continuity to retain when scrolling by full screens
   (setq next-screen-context-lines       2)  ;; golden ration pkg will replaced this if loaded
 
@@ -207,7 +204,6 @@ Set transparency
   (setq mouse-wheel-follow-mouse        t) ;; Scroll window under mouse
   (setq fast-but-imprecise-scrolling    t) ;; No (setq less) lag while scrolling lots.
   (setq auto-window-vscroll           nil) ;; Cursor move faster
-  (setq pixel-scroll-precision-mode     1) ;; pixel based scrolling
 #+end_src
 
 **** Fast Scroll
@@ -847,19 +843,6 @@ Archive: melpa
     ;; :hook ((c++-mode . cmake-project-mode )
     ;;        (c-mode . cmake-project-mode))
     )
-#+end_src
-
-** Yasnippet
-Archive: elpa, melpa
-#+begin_src emacs-lisp
-  (if jmn-connected-extras
-      (use-package yasnippet
-        :defer 1
-        :config
-        (yas-global-mode 1))
-
-    (use-package yasnippet-snippets
-      :after yas-minor-mode))  ;; load basic snippets from melpa
 #+end_src
 
 ** TODO Flyspell
