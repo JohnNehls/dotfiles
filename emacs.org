@@ -778,67 +778,66 @@ Function/keybinding learning area:
    - xrf-find-references "M-?"
 
 #+begin_src emacs-lisp
-  (if jmn-connected-extras
-      (use-package eglot
-        :defer 1
-        ;; Installing system packages is complicated now that we are supporting Ubuntu and REHL
-        ;; :ensure-system-package
-        ;; ((bash-language-server . "sudo dnf install -y nodejs-bash-language-server")
-        ;;  (pyright . "pip install pyright")
-        ;;  (clangd . "sudo dnf install -y clang-tools-extra")
-        ;;  (texlab . "cargo install --git https://github.com/latex-lsp/texlab --locked --tag v5.22.0") ;; ensure texlab is added to bash PATH
-        ;;  )
-        :hook ((sh-mode . eglot-ensure)
-               (bash-ts-mode . eglot-ensure)
-               (python-mode . eglot-ensure)
-               (python-ts-mode . eglot-ensure)
-               (c-mode . eglot-ensure)
-               (c-ts-mode . eglot-ensure)
-               (c++-mode . eglot-ensure)
-               (c++-ts-mode . eglot-ensure)
-               (haskell-mode . eglot-ensure)
-               (latex-mode . eglot-ensure)   ; built-in mode (server chosen in :config below)
-               (LaTeX-mode . eglot-ensure)   ; AUCTeX's mode, where installed
-               (bibtex-mode . eglot-ensure)
-               )
-        :config
-        ;; Emacs 29's eglot doesn't know basedpyright (the offline wheel bundle's server);
-        ;; add it, falling back to the servers eglot already tries. Newer eglot (Emacs 30+)
-        ;; lists it already, inside an `eglot-alternatives' closure, so search the printed form
-        (unless (string-match-p "basedpyright" (format "%S" eglot-server-programs))
-          (add-to-list 'eglot-server-programs
-                       `((python-mode python-ts-mode)
-                         . ,(eglot-alternatives '(("basedpyright-langserver" "--stdio")
-                                                  ("pyright-langserver" "--stdio")
-                                                  "pylsp"
-                                                  "jedi-language-server")))))
-        ;; shell: bash-language-server where installed, else efm-langserver serving
-        ;; shellcheck and shfmt (the offline Ubuntu bundle; config tangled below)
-        (add-to-list 'eglot-server-programs
-                     `(((sh-mode :language-id "sh") (bash-ts-mode :language-id "sh"))
-                       . ,(eglot-alternatives '(("bash-language-server" "start")
-                                                "efm-langserver"))))
-        ;; LaTeX: texlab first (single binary from its GitHub releases), else digestif
-        ;; (ships with TeX Live). texlab expects the "latex" language id, not eglot's "tex"
-        (add-to-list 'eglot-server-programs
-                     `(((LaTeX-mode :language-id "latex") (latex-mode :language-id "latex")
-                        (bibtex-mode :language-id "bibtex"))
-                       . ,(eglot-alternatives '("texlab" "digestif"))))
-        ;; make shorter ones later?
-        ;; use "M-." for xref-find-definitions
-        ;; use "M-?" for xref-find-references
-        ;; use "M-g n" and "M-g p" to go to next and previous location
-        ;; use ... for xref-pop-marker-stack
-        (define-prefix-command 'eglot-prefix)
-        (global-set-key (kbd "C-x e") 'eglot-prefix)
-        (define-key eglot-prefix (kbd "r") 'eglot-rename)
-        (define-key eglot-prefix (kbd "o") 'eglot-code-action-organize-imports)
-        (define-key eglot-prefix (kbd "h") 'eldoc)
-        (define-key eglot-prefix (kbd "d") 'eglot-find-declaration)
-        (define-key eglot-prefix (kbd "a") 'eglot-format-buffer)
-        (define-key eglot-prefix (kbd "n") 'flymake-goto-next-error)
-        (define-key eglot-prefix (kbd "p") 'flymake-goto-prev-error)
-        (define-key eglot-prefix (kbd "b") 'flymake-show-buffer-diagnostics)))
+  (use-package eglot
+    :defer 1
+    ;; Installing system packages is complicated now that we are supporting Ubuntu and REHL
+    ;; :ensure-system-package
+    ;; ((bash-language-server . "sudo dnf install -y nodejs-bash-language-server")
+    ;;  (pyright . "pip install pyright")
+    ;;  (clangd . "sudo dnf install -y clang-tools-extra")
+    ;;  (texlab . "cargo install --git https://github.com/latex-lsp/texlab --locked --tag v5.22.0") ;; ensure texlab is added to bash PATH
+    ;;  )
+    :hook ((sh-mode . eglot-ensure)
+           (bash-ts-mode . eglot-ensure)
+           (python-mode . eglot-ensure)
+           (python-ts-mode . eglot-ensure)
+           (c-mode . eglot-ensure)
+           (c-ts-mode . eglot-ensure)
+           (c++-mode . eglot-ensure)
+           (c++-ts-mode . eglot-ensure)
+           (haskell-mode . eglot-ensure)
+           (latex-mode . eglot-ensure)   ; built-in mode (server chosen in :config below)
+           (LaTeX-mode . eglot-ensure)   ; AUCTeX's mode, where installed
+           (bibtex-mode . eglot-ensure)
+           )
+    :config
+    ;; Emacs 29's eglot doesn't know basedpyright (the offline wheel bundle's server);
+    ;; add it, falling back to the servers eglot already tries. Newer eglot (Emacs 30+)
+    ;; lists it already, inside an `eglot-alternatives' closure, so search the printed form
+    (unless (string-match-p "basedpyright" (format "%S" eglot-server-programs))
+      (add-to-list 'eglot-server-programs
+                   `((python-mode python-ts-mode)
+                     . ,(eglot-alternatives '(("basedpyright-langserver" "--stdio")
+                                              ("pyright-langserver" "--stdio")
+                                              "pylsp"
+                                              "jedi-language-server")))))
+    ;; shell: bash-language-server where installed, else efm-langserver serving
+    ;; shellcheck and shfmt (the offline Ubuntu bundle; config tangled below)
+    (add-to-list 'eglot-server-programs
+                 `(((sh-mode :language-id "sh") (bash-ts-mode :language-id "sh"))
+                   . ,(eglot-alternatives '(("bash-language-server" "start")
+                                            "efm-langserver"))))
+    ;; LaTeX: texlab first (single binary from its GitHub releases), else digestif
+    ;; (ships with TeX Live). texlab expects the "latex" language id, not eglot's "tex"
+    (add-to-list 'eglot-server-programs
+                 `(((LaTeX-mode :language-id "latex") (latex-mode :language-id "latex")
+                    (bibtex-mode :language-id "bibtex"))
+                   . ,(eglot-alternatives '("texlab" "digestif"))))
+    ;; make shorter ones later?
+    ;; use "M-." for xref-find-definitions
+    ;; use "M-?" for xref-find-references
+    ;; use "M-g n" and "M-g p" to go to next and previous location
+    ;; use ... for xref-pop-marker-stack
+    (define-prefix-command 'eglot-prefix)
+    (global-set-key (kbd "C-x e") 'eglot-prefix)
+    (define-key eglot-prefix (kbd "r") 'eglot-rename)
+    (define-key eglot-prefix (kbd "o") 'eglot-code-action-organize-imports)
+    (define-key eglot-prefix (kbd "h") 'eldoc)
+    (define-key eglot-prefix (kbd "d") 'eglot-find-declaration)
+    (define-key eglot-prefix (kbd "a") 'eglot-format-buffer)
+    (define-key eglot-prefix (kbd "n") 'flymake-goto-next-error)
+    (define-key eglot-prefix (kbd "p") 'flymake-goto-prev-error)
+    (define-key eglot-prefix (kbd "b") 'flymake-show-buffer-diagnostics))
 #+end_src
 
 efm-langserver's config: shellcheck diagnostics and shfmt formatting (=C-x e a=) for shell
@@ -877,7 +876,6 @@ Archive: melpa
 #+begin_src emacs-lisp
   (use-package cmake-mode
     :defer t
-    :ensure-system-package ((cmake . "sudo dnf install -y cmake"))
     :mode ("CMakeLists\\.txt\\'" "\\.cmake\\'"))
 
   (use-package cmake-font-lock
@@ -951,9 +949,7 @@ Archive: melpa
 Archive: melpa
 #+begin_src emacs-lisp
   (use-package ripgrep
-    :defer 2
-    :ensure-system-package
-    ((rg . "sudo dnf install -y ripgrep")))
+    :defer 2)
 #+end_src
 
 ** YAML
@@ -1749,15 +1745,13 @@ Faster terminal due to being compiled. Default is a better mode than term-mode; 
 - For more than one terminal, you must M-x rename-uniquely the terminal.
 - C-c prefix for term commands
 - C-c C-c = send C-c to the terminal (kill running command)
-*Extra installs needed:*
-For some reason :ensure-system-package did not work here so it is done explicitly in the :init
-Need to install: cmake, libtool
+*Extra installs needed:* vterm compiles a module on first use, which needs =cmake= and =libtool=
+- Fedora/RHEL: =sudo dnf install -y cmake libtool=
+- Ubuntu: =sudo apt install -y cmake libtool-bin=
 
 #+begin_src emacs-lisp
   (use-package vterm
     :ensure t
-    :ensure-system-package ((cmake . "sudo dnf install -y cmake")
-                            (libtool . "sudo dnf install -y libtool" )) ;; compilation
     :defer t
     :bind (("C-`". vterm)  ;; gets overwriteent by vterm-toggle
            (:map vterm-mode-map ("C-o" . other-window)))
@@ -1768,13 +1762,7 @@ Need to install: cmake, libtool
       (interactive)
       (vterm-send-key "<escape>")
       )
-    (setq vterm-max-scrollback 10000)
-    :init (let ((package "cmake"))
-            (unless (executable-find package)
-              (async-shell-command (concat "sudo dnf install -y " package))))
-    (let ((package "libtool"))
-      (unless (executable-find package)
-        (async-shell-command (concat "sudo dnf install -y " package)))))
+    (setq vterm-max-scrollback 10000))
 
 
   (use-package vterm-toggle
