@@ -867,25 +867,32 @@ Archive: melpa
 #+end_src
 
 ** Tree Sitter Highlighting
-Built-in tree-sitter modes (Emacs 31+; ignored on older versions).
-- A ts-mode is only enabled when its grammar is installed; otherwise the regular mode is used.
+*Emacs 29+*: built-in tree-sitter modes.
+- A ts-mode is only used when its grammar is installed; otherwise the regular mode is used.
   - Fedora: =sudo dnf install libtree-sitter-python= (also =-bash=, =-c=, =-cpp=)
   - Elsewhere: =M-x treesit-install-language-grammar= (needs =git= and a C compiler)
 - The ts-modes run their own hooks and keymaps (e.g. =python-ts-mode-hook=), so language hooks below list both.
 - Font-lock level 4 also highlights variables, function calls, and properties.
 #+begin_src emacs-lisp
   (when (fboundp 'treesit-language-available-p)
-    (customize-set-variable
-     'treesit-enabled-modes
-     (mapcar #'car
-             (seq-filter (lambda (mode-langs)
-                           (seq-every-p #'treesit-language-available-p (cdr mode-langs)))
-                         '((bash-ts-mode bash)
-                           (python-ts-mode python)
-                           (c-ts-mode c)
-                           (c++-ts-mode cpp)
-                           (c-or-c++-ts-mode c cpp))))))
-  (setq treesit-font-lock-level 4)
+    (dolist (remap '((sh-mode bash-ts-mode bash)
+                     (python-mode python-ts-mode python)
+                     (c-mode c-ts-mode c)
+                     (c++-mode c++-ts-mode cpp)
+                     (c-or-c++-mode c-or-c++-ts-mode c cpp)))
+      (when (seq-every-p #'treesit-language-available-p (cddr remap))
+        (add-to-list 'major-mode-remap-alist (cons (car remap) (cadr remap)))))
+    (setq treesit-font-lock-level 4))
+#+end_src
+
+*Emacs 27/28*: the =tree-sitter-langs= package (melpa), which bundles its own grammars.
+#+begin_src emacs-lisp
+  (when (version< emacs-version "29") ;; not :if, which still installs the package
+    (use-package tree-sitter-langs
+      :hook ((sh-mode . tree-sitter-hl-mode)
+             (python-mode . tree-sitter-hl-mode)
+             (c-mode . tree-sitter-hl-mode)
+             (c++-mode . tree-sitter-hl-mode))))
 #+end_src
 
 ** Ripgrep
@@ -1826,8 +1833,12 @@ To modify a theme it is helpful to use:
     `(line-number ((t :background "gray11" :extend t )))
     `(fringe ((t :background "gray11" :extend t )))
 
-    ;; treesitter
+    ;; treesitter: built-in (Emacs 29+)
     `(font-lock-variable-use-face ((t :foreground "#FFA500" :extend t)))
+    ;; treesitter: tree-sitter-langs package (Emacs 27/28)
+    `(tree-sitter-hl-face:variable ((t :foreground "#FFA500" :extend t)))
+    `(tree-sitter-hl-face:variable.parameter ((t :foreground ,(face-attribute 'default :foreground))))
+    `(tree-sitter-hl-face:label ((t :foreground "#d65d0e" :extend t)))
 
     ;; org
     `(org-agenda-done ((t (:foreground ,done-color))))
